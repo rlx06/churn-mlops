@@ -8,6 +8,8 @@ __pycache__/
 # Tool caches
 .pytest_cache/
 .ruff_cache/
+.hypothesis/
+.coverage
 *.egg-info/
 
 # Data and models are produced by commands, not written by hand.
