@@ -1,0 +1,18 @@
+# Every number that changes a result lives here, not inside the code.
+# Change a value here, re-run `make train`, and git records what you changed.
+
+seed: 42 # one seed for the split and the model: same seed, same result
+
+data:
+  raw_path: data/raw/customers.csv # the CRM export (versioned with DVC in Lab 1.4)
+  processed_dir: data/processed # where prepare.py writes train.csv and test.csv
+  test_size: 0.2 # 20 % of customers are kept aside to evaluate the model
+
+train:
+  model: random_forest # random_forest or logistic_regression
+  logistic_regression:
+    C: 1.0 # inverse regularisation strength
+  random_forest:
+    n_estimators: 200 # number of trees
+    max_depth: 8 # limits how deep each tree grows (less overfitting)
+    min_samples_leaf: 5 # each leaf needs at least 5 customers
