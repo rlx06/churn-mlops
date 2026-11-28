@@ -12,6 +12,7 @@ from sklearn.model_selection import train_test_split
 
 from churn.config import load_params
 from churn.features import ID_COLUMN, TARGET
+from churn.schema import RAW_SCHEMA
 
 
 def clean(df: pd.DataFrame) -> pd.DataFrame:
@@ -22,7 +23,9 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     params = load_params()
     raw = pd.read_csv(params["data"]["raw_path"])
-    df = clean(raw)
+    # Fail fast: if the export breaks the contract, stop here and train nothing.
+    # lazy=True collects EVERY problem before raising, instead of stopping at the first.
+    df = RAW_SCHEMA.validate(clean(raw), lazy=True)
 
     # stratify: train and test keep the same churn rate.
     # random_state: the same customers land in the test set on every run and machine.
