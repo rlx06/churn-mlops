@@ -1,6 +1,6 @@
 """Train the churn model on train.csv, evaluate it on test.csv, save it.
 
-    uv run python -m churn.train
+uv run python -m churn.train
 """
 
 from __future__ import annotations

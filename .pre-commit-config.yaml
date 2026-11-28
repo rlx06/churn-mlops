@@ -1,0 +1,17 @@
+# Checks that run automatically on every `git commit` (installed with `uv run pre-commit install`).
+# If a hook fails or fixes a file, the commit is stopped: review, `git add` again, commit again.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace # remove spaces at the end of lines
+      - id: end-of-file-fixer # every file ends with exactly one newline
+      - id: check-yaml # params.yaml and this file must be valid YAML
+      - id: check-added-large-files # stop a dataset or model from entering git by mistake
+        args: ["--maxkb=500"]
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.12.0
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format

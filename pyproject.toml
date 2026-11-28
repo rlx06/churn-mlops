@@ -19,3 +19,27 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.27",
+    "pre-commit>=3.7",
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["notebooks"] # Kevin's notebook stays as it was, for history
+force-exclude = true # also skip excluded files when pre-commit passes them by name
+
+[tool.ruff.lint]
+# E/F: errors and real bugs, I: sorted imports, B: likely bugs,
+# UP: modern Python syntax, SIM: simpler code
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
