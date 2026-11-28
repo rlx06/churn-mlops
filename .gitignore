@@ -12,9 +12,9 @@ __pycache__/
 .coverage
 *.egg-info/
 
-# Data and models are produced by commands, not written by hand.
-# Data will be versioned with DVC in Lab 1.4, not with git.
-data/
+# The raw export is versioned with DVC (data/raw/customers.csv.dvc is in git).
+# Processed data and models are rebuilt by `make train`, so they are not versioned.
+data/processed/
 models/
 
 # Secrets: never commit them

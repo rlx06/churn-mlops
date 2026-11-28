@@ -114,7 +114,9 @@ def main() -> None:
 
     df = generate_customers(args.n, args.seed, args.drift)  # duplicates=True: the dirty export
     args.out.parent.mkdir(parents=True, exist_ok=True)  # create data/raw/ if needed
-    df.to_csv(args.out, index=False)  # index=False: no extra unnamed column
+    # index=False: no extra unnamed column. lineterminator="\n": pandas would otherwise
+    # write "\r\n" on Windows, so the same data would get a different DVC hash per OS.
+    df.to_csv(args.out, index=False, lineterminator="\n")
     print(f"Wrote {len(df)} customers to {args.out} (churn rate {df['churn'].mean():.1%})")
 
 
