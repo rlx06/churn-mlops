@@ -1,0 +1,19 @@
+# Python caches (re-created automatically, never useful in git)
+__pycache__/
+*.py[cod]
+
+# The virtual environment: uv rebuilds it from uv.lock with `uv sync`
+.venv/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Data and models are produced by commands, not written by hand.
+# Data will be versioned with DVC in Lab 1.4, not with git.
+data/
+models/
+
+# Secrets: never commit them
+.env
