@@ -11,8 +11,8 @@ help:  ## list the commands
 	@echo make format   - fix the code style
 	@echo make test     - run the test suite
 
-install:  ## exact versions from uv.lock
-	uv sync
+install:  ## exact versions from uv.lock; --extra train adds DVC (plain uv sync removes it)
+	uv sync --extra train
 	uv run pre-commit install
 
 data:  ## same seed, same file, on every machine
