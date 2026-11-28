@@ -1,2 +1,5 @@
 [core]
     analytics = false
+    remote = storage
+['remote "storage"']
+    url = D:/AIVANCITY/S5/MLops/dvc-storage
