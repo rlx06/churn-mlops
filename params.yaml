@@ -24,3 +24,11 @@ mlflow:
 evaluate:
   threshold: 0.5 # probability above which a customer is predicted to churn
   min_roc_auc: 0.75 # quality gate: the pipeline FAILS below this test ROC AUC
+
+# Business assumptions, to agree IN WRITING with the retention team (not a pipeline input).
+business:
+  call_cost: 5.0 # euros per retention call
+  retained_value: 300.0 # yearly margin of a customer who stays
+  success_rate: 0.3 # share of called churners who stay after the call
+  weekly_capacity: 300 # calls the team can make per week
+  customer_base: 5000 # customers scored every week
