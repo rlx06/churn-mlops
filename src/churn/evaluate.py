@@ -9,6 +9,7 @@ uv run python -m churn.evaluate
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -38,6 +39,15 @@ def compute_metrics(model: Any, df: pd.DataFrame, threshold: float = 0.5) -> dic
     return {name: round(float(value), 4) for name, value in metrics.items()}
 
 
+def log_to_mlflow(run_id: str, metrics: dict[str, float]) -> None:
+    """Add the test metrics to the run that trained the model: one run = the full story."""
+    import mlflow  # imported here: the API (Day 3) reuses compute_metrics without MLflow
+
+    mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
+    with mlflow.start_run(run_id=run_id):  # re-open the existing run
+        mlflow.log_metrics({f"test_{name}": value for name, value in metrics.items()})
+
+
 def main() -> None:
     params = load_params()
     test = pd.read_csv(Path(params["data"]["processed_dir"]) / "test.csv")
@@ -47,6 +57,8 @@ def main() -> None:
     REPORTS_DIR.mkdir(exist_ok=True)
     # newline="\n": the same bytes on Windows and Linux, so DVC and git agree on the hash.
     (REPORTS_DIR / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", newline="\n")
+    run_id = json.loads(Path("models/metadata.json").read_text())["run_id"]
+    log_to_mlflow(run_id, metrics)
     print("evaluate:", ", ".join(f"{k}={v}" for k, v in metrics.items()))
 
     gate = params["evaluate"]["min_roc_auc"]

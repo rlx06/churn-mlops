@@ -17,6 +17,10 @@ train:
     max_depth: 8 # limits how deep each tree grows (less overfitting)
     min_samples_leaf: 5 # each leaf needs at least 5 customers
 
+mlflow:
+  experiment: churn # every training run is logged in this MLflow experiment
+  model_name: churn-classifier # name in the model registry (Lab 2.4)
+
 evaluate:
   threshold: 0.5 # probability above which a customer is predicted to churn
   min_roc_auc: 0.75 # quality gate: the pipeline FAILS below this test ROC AUC

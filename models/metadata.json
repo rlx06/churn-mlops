@@ -1,0 +1,20 @@
+{
+  "model_name": "churn-classifier",
+  "algorithm": "random_forest",
+  "run_id": "65c1565ec44d4d31a44d411d8401a2e2",
+  "model_uri": "models:/m-8c8cdeff2652442cb25f519ff05045d5",
+  "cv_roc_auc": 0.8085,
+  "train_rows": 4000,
+  "git_commit": "2a4979e",
+  "trained_at": "2026-12-05T13:26:25+00:00",
+  "features": [
+    "tenure_months",
+    "monthly_charges",
+    "total_charges",
+    "support_calls",
+    "contract",
+    "payment_method",
+    "internet_service",
+    "is_senior"
+  ]
+}

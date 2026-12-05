@@ -15,5 +15,10 @@ __pycache__/
 # Data and models are versioned with DVC: data/raw/customers.csv.dvc and dvc.lock are in
 # git, and DVC writes its own .gitignore in data/raw/, data/processed/ and models/.
 
+# MLflow (local tracking store: runs, metrics and logged models)
+mlflow.db
+mlruns/
+mlartifacts/
+
 # Secrets: never commit them
 .env

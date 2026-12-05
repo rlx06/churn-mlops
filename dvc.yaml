@@ -24,8 +24,11 @@ stages:
     params:
       - seed
       - train
+      - mlflow
     outs:
       - models/model.joblib
+      - models/metadata.json:
+          cache: false # small: kept in git, so every commit says which MLflow run it is
 
   evaluate:
     cmd: python -m churn.evaluate
