@@ -9,7 +9,7 @@ data:
   test_size: 0.2 # 20 % of customers are kept aside to evaluate the model
 
 train:
-  model: random_forest # random_forest or logistic_regression
+  model: logistic_regression # was: random_forest (Optuna study, Lab 2.3)
   logistic_regression:
     C: 1.0 # inverse regularisation strength
   random_forest:
