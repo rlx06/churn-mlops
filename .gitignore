@@ -20,6 +20,11 @@ mlflow.db
 mlruns/
 mlartifacts/
 
+# Rebuilt from the registry with `make export`
+models/champion/
+# Simulated production traffic and labels (Lab 2.4 Step 7, Day 4): never committed
+data/production/
+
 # Reports can contain customer ids: only the metrics summary goes to git
 reports/*
 !reports/metrics.json

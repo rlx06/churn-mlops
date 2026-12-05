@@ -1,7 +1,7 @@
 # Shortcuts for the commands of the project. Run `make help` to list them.
 # Recipe lines MUST start with a TAB character, not spaces.
 
-.PHONY: help install data pipeline mlflow-ui tune lint format test
+.PHONY: help install data pipeline mlflow-ui tune register promote export lint format test
 
 help:  ## list the commands
 	@echo make install  - create .venv with the exact versions of uv.lock, install git hooks
@@ -9,6 +9,9 @@ help:  ## list the commands
 	@echo make pipeline - run the DVC pipeline: prepare, train, evaluate, only what changed
 	@echo make mlflow-ui - open the MLflow UI on http://localhost:5000
 	@echo make tune     - hyperparameter search with Optuna, 20 trials, results in reports/
+	@echo make register - register the last trained model as @challenger
+	@echo make promote  - promote @challenger to @champion if it is better
+	@echo make export   - export @champion to models/champion for serving
 	@echo make lint     - check the code style without changing anything
 	@echo make format   - fix the code style
 	@echo make test     - run the test suite
@@ -29,6 +32,16 @@ mlflow-ui:  ## Open the MLflow UI on http://localhost:5000 (Ctrl+C to stop)
 
 tune:  ## Hyperparameter search with Optuna (20 trials)
 	uv run python -m churn.tune --trials 20
+
+# The life of a model: register (challenger) -> promote (champion) -> export (serving).
+register:  ## Register the last trained model as @challenger
+	uv run python -m churn.registry register
+
+promote:  ## Promote @challenger to @champion if it is better
+	uv run python -m churn.registry promote
+
+export:  ## Export @champion to models/champion for the serving image
+	uv run python -m churn.registry export --alias champion --out models/champion
 
 lint:  ## what CI will run on Day 3: no file is modified
 	uv run ruff check .

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import numpy as np
-import pytest
 
 from churn.business import decide, expected_calibration_error, profit_curve
 from churn.features import split_xy
@@ -48,9 +47,22 @@ def test_capacity_is_respected(model, customers):
     assert decision["with_capacity"]["profit"] <= decision["unconstrained"]["profit"]
 
 
-def test_identical_models_are_not_different():
-    pytest.importorskip("churn.stats", reason="churn.stats is written in Lab 2.4")
+def test_identical_models_are_not_different(model, customers):
+    from churn.stats import paired_bootstrap
+
+    X, y = split_xy(customers.iloc[2000:])
+    proba = model.predict_proba(X)[:, 1]
+    result = paired_bootstrap(y, proba, proba, n_resamples=200)
+    assert result["difference"] == 0
+    assert result["ci_low"] <= 0 <= result["ci_high"]
 
 
-def test_a_clearly_better_model_is_detected():
-    pytest.importorskip("churn.stats", reason="churn.stats is written in Lab 2.4")
+def test_a_clearly_better_model_is_detected(model, customers):
+    from churn.stats import paired_bootstrap
+
+    X, y = split_xy(customers.iloc[2000:])
+    good = model.predict_proba(X)[:, 1]
+    random = np.random.default_rng(0).uniform(0, 1, len(y))  # a model that guesses
+    result = paired_bootstrap(y, random, good, n_resamples=200)
+    assert result["ci_low"] > 0.2
+    assert result["prob_b_better"] == 1.0
