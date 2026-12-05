@@ -20,5 +20,9 @@ mlflow.db
 mlruns/
 mlartifacts/
 
+# Reports can contain customer ids: only the metrics summary goes to git
+reports/*
+!reports/metrics.json
+
 # Secrets: never commit them
 .env

@@ -17,6 +17,7 @@ dependencies = [
 train = [
     "dvc>=3.50",
     "mlflow>=3.18",
+    "optuna>=4.0",
 ]
 
 [build-system]

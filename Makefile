@@ -1,13 +1,14 @@
 # Shortcuts for the commands of the project. Run `make help` to list them.
 # Recipe lines MUST start with a TAB character, not spaces.
 
-.PHONY: help install data pipeline mlflow-ui lint format test
+.PHONY: help install data pipeline mlflow-ui tune lint format test
 
 help:  ## list the commands
 	@echo make install  - create .venv with the exact versions of uv.lock, install git hooks
 	@echo make data     - generate the raw customer export, seed 42
 	@echo make pipeline - run the DVC pipeline: prepare, train, evaluate, only what changed
 	@echo make mlflow-ui - open the MLflow UI on http://localhost:5000
+	@echo make tune     - hyperparameter search with Optuna, 20 trials, results in reports/
 	@echo make lint     - check the code style without changing anything
 	@echo make format   - fix the code style
 	@echo make test     - run the test suite
@@ -25,6 +26,9 @@ pipeline:  ## Run the DVC pipeline: prepare, train and evaluate
 
 mlflow-ui:  ## Open the MLflow UI on http://localhost:5000 (Ctrl+C to stop)
 	uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
+
+tune:  ## Hyperparameter search with Optuna (20 trials)
+	uv run python -m churn.tune --trials 20
 
 lint:  ## what CI will run on Day 3: no file is modified
 	uv run ruff check .
