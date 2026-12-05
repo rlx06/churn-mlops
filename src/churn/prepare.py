@@ -38,8 +38,9 @@ def main() -> None:
 
     out = Path(params["data"]["processed_dir"])
     out.mkdir(parents=True, exist_ok=True)
-    train.to_csv(out / "train.csv", index=False)
-    test.to_csv(out / "test.csv", index=False)
+    # lineterminator="\n": identical files (and DVC hashes) on Windows, macOS and Linux.
+    train.to_csv(out / "train.csv", index=False, lineterminator="\n")
+    test.to_csv(out / "test.csv", index=False, lineterminator="\n")
     print(f"prepare: {len(raw)} raw rows, train {len(train)}, test {len(test)}")
 
 

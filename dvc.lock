@@ -9,8 +9,8 @@ stages:
       size: 314469
     - path: src/churn/prepare.py
       hash: md5
-      md5: 2586300d91eb187f081393472d637be5
-      size: 1481
+      md5: a594b0297819169a4af59d4c9306bbc9
+      size: 1612
     - path: src/churn/schema.py
       hash: md5
       md5: d665656bf06d6616bec92ee93f7e5ac4
@@ -25,19 +25,19 @@ stages:
     outs:
     - path: data/processed/test.csv
       hash: md5
-      md5: f5e38419900ee81617c9596aa382f41c
-      size: 63778
+      md5: 12c4a3c3eac3756b8328b7c2a6cb51a0
+      size: 62777
     - path: data/processed/train.csv
       hash: md5
-      md5: 3f138d10b47ff00bb2c88ed87a45fcef
-      size: 254287
+      md5: eba3906d6ce9b49c16c9fc41177e66de
+      size: 250286
   train:
     cmd: python -m churn.train
     deps:
     - path: data/processed/train.csv
       hash: md5
-      md5: 3f138d10b47ff00bb2c88ed87a45fcef
-      size: 254287
+      md5: eba3906d6ce9b49c16c9fc41177e66de
+      size: 250286
     - path: src/churn/features.py
       hash: md5
       md5: cd27ca34a899cd6617c005a19999644e
@@ -67,16 +67,16 @@ stages:
     deps:
     - path: data/processed/test.csv
       hash: md5
-      md5: f5e38419900ee81617c9596aa382f41c
-      size: 63778
+      md5: 12c4a3c3eac3756b8328b7c2a6cb51a0
+      size: 62777
     - path: models/model.joblib
       hash: md5
       md5: 47fba0f7043a7addf5a4fd2d081fcd7d
       size: 4091826
     - path: src/churn/evaluate.py
       hash: md5
-      md5: ef59f7db57a5ccd9f4c15dafb5729d58
-      size: 1973
+      md5: af3afbd25959e00262fecd17c901c4e8
+      size: 2078
     params:
       params.yaml:
         evaluate:
@@ -85,5 +85,5 @@ stages:
     outs:
     - path: reports/metrics.json
       hash: md5
-      md5: 69b0671e4748d46044919001c9a87507
-      size: 111
+      md5: 207c141e01748653bf635cd65a10ebe6
+      size: 104
