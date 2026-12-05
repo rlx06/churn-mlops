@@ -76,6 +76,10 @@ stages:
       hash: md5
       md5: 12c4a3c3eac3756b8328b7c2a6cb51a0
       size: 62777
+    - path: models/metadata.json
+      hash: md5
+      md5: 8531bd27696e0efff9e76a95a43ba2b1
+      size: 483
     - path: models/model.joblib
       hash: md5
       md5: 47fba0f7043a7addf5a4fd2d081fcd7d

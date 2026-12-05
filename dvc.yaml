@@ -35,6 +35,7 @@ stages:
     deps:
       - data/processed/test.csv
       - models/model.joblib
+      - models/metadata.json # evaluate reads the run id here to log the test metrics
       - src/churn/evaluate.py
     params:
       - evaluate
