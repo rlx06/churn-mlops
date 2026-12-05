@@ -1,0 +1,89 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m churn.prepare
+    deps:
+    - path: data/raw/customers.csv
+      hash: md5
+      md5: b71192fbd06b7f9d784905b93a51e858
+      size: 314469
+    - path: src/churn/prepare.py
+      hash: md5
+      md5: 2586300d91eb187f081393472d637be5
+      size: 1481
+    - path: src/churn/schema.py
+      hash: md5
+      md5: d665656bf06d6616bec92ee93f7e5ac4
+      size: 4386
+    params:
+      params.yaml:
+        data:
+          raw_path: data/raw/customers.csv
+          processed_dir: data/processed
+          test_size: 0.2
+        seed: 42
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: f5e38419900ee81617c9596aa382f41c
+      size: 63778
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 3f138d10b47ff00bb2c88ed87a45fcef
+      size: 254287
+  train:
+    cmd: python -m churn.train
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 3f138d10b47ff00bb2c88ed87a45fcef
+      size: 254287
+    - path: src/churn/features.py
+      hash: md5
+      md5: cd27ca34a899cd6617c005a19999644e
+      size: 3735
+    - path: src/churn/train.py
+      hash: md5
+      md5: 49a5003ee50ecfe547411d6aadfecb7e
+      size: 1545
+    params:
+      params.yaml:
+        seed: 42
+        train:
+          model: random_forest
+          logistic_regression:
+            C: 1.0
+          random_forest:
+            n_estimators: 200
+            max_depth: 8
+            min_samples_leaf: 5
+    outs:
+    - path: models/model.joblib
+      hash: md5
+      md5: 47fba0f7043a7addf5a4fd2d081fcd7d
+      size: 4091826
+  evaluate:
+    cmd: python -m churn.evaluate
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: f5e38419900ee81617c9596aa382f41c
+      size: 63778
+    - path: models/model.joblib
+      hash: md5
+      md5: 47fba0f7043a7addf5a4fd2d081fcd7d
+      size: 4091826
+    - path: src/churn/evaluate.py
+      hash: md5
+      md5: ef59f7db57a5ccd9f4c15dafb5729d58
+      size: 1973
+    params:
+      params.yaml:
+        evaluate:
+          threshold: 0.5
+          min_roc_auc: 0.75
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: 69b0671e4748d46044919001c9a87507
+      size: 111

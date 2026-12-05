@@ -12,10 +12,8 @@ __pycache__/
 .coverage
 *.egg-info/
 
-# The raw export is versioned with DVC (data/raw/customers.csv.dvc is in git).
-# Processed data and models are rebuilt by `make train`, so they are not versioned.
-data/processed/
-models/
+# Data and models are versioned with DVC: data/raw/customers.csv.dvc and dvc.lock are in
+# git, and DVC writes its own .gitignore in data/raw/, data/processed/ and models/.
 
 # Secrets: never commit them
 .env

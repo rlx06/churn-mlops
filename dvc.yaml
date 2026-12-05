@@ -1,0 +1,40 @@
+# The training workflow as a DAG of stages. DVC hashes every dep and param of a stage:
+# `dvc repro` re-runs a stage only when one of them changed, and skips the others.
+# Every file a stage READS must be listed in its deps, or a change to it is missed.
+stages:
+  prepare:
+    cmd: python -m churn.prepare
+    deps:
+      - data/raw/customers.csv
+      - src/churn/prepare.py
+      - src/churn/schema.py
+    params:
+      - seed
+      - data
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+
+  train:
+    cmd: python -m churn.train
+    deps:
+      - data/processed/train.csv
+      - src/churn/features.py
+      - src/churn/train.py
+    params:
+      - seed
+      - train
+    outs:
+      - models/model.joblib
+
+  evaluate:
+    cmd: python -m churn.evaluate
+    deps:
+      - data/processed/test.csv
+      - models/model.joblib
+      - src/churn/evaluate.py
+    params:
+      - evaluate
+    metrics:
+      - reports/metrics.json:
+          cache: false # small: kept in git, compared with `dvc metrics diff`
