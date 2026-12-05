@@ -44,8 +44,8 @@ stages:
       size: 3735
     - path: src/churn/train.py
       hash: md5
-      md5: 38d96a5d5e66debd1a0820bbc643d119
-      size: 4106
+      md5: 02ee12eba5b462a12b8f8d5654c1cbb7
+      size: 4128
     params:
       params.yaml:
         mlflow:
@@ -63,7 +63,7 @@ stages:
     outs:
     - path: models/metadata.json
       hash: md5
-      md5: 427238ce70e2305b1bc5b50af60d32e8
+      md5: 8531bd27696e0efff9e76a95a43ba2b1
       size: 483
     - path: models/model.joblib
       hash: md5
