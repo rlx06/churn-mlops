@@ -1,12 +1,12 @@
 # Shortcuts for the commands of the project. Run `make help` to list them.
 # Recipe lines MUST start with a TAB character, not spaces.
 
-.PHONY: help install data train lint format test
+.PHONY: help install data pipeline lint format test
 
 help:  ## list the commands
 	@echo make install  - create .venv with the exact versions of uv.lock, install git hooks
 	@echo make data     - generate the raw customer export, seed 42
-	@echo make train    - clean and split the data, then train and evaluate the model
+	@echo make pipeline - run the DVC pipeline: prepare, train, evaluate, only what changed
 	@echo make lint     - check the code style without changing anything
 	@echo make format   - fix the code style
 	@echo make test     - run the test suite
@@ -18,9 +18,9 @@ install:  ## exact versions from uv.lock; --extra train adds DVC (plain uv sync 
 data:  ## same seed, same file, on every machine
 	uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv
 
-train:  ## prepare, then train
-	uv run python -m churn.prepare
-	uv run python -m churn.train
+pipeline:  ## Run the DVC pipeline: prepare, train and evaluate
+	uv run dvc repro
+	uv run dvc metrics show
 
 lint:  ## what CI will run on Day 3: no file is modified
 	uv run ruff check .
