@@ -29,5 +29,8 @@ data/production/
 reports/*
 !reports/metrics.json
 
+# Runtime outputs of the API (prediction log: customer data)
+logs/
+
 # Secrets: never commit them
 .env
