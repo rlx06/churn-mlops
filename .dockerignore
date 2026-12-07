@@ -1,0 +1,42 @@
+# What `docker build` must NOT send to the builder (the "build context").
+# Smaller context = faster builds; and nothing secret or personal can end up in the image.
+# Rule of thumb: ignore everything that the image does not need to RUN the API.
+
+# Secrets: never in an image (anyone who pulls the image can read every file in it)
+.env
+*.env
+
+# Local environments and caches: rebuilt inside the image from uv.lock
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+
+# Git, DVC and MLflow stores: history and experiments, not needed to serve
+.git/
+.dvc/
+.dvcignore
+mlflow.db
+mlruns/
+mlartifacts/
+
+# Customer data, reports and logs: personal data stays out of images
+data/
+reports/
+logs/
+
+# Only the exported champion is served (models/champion/); the other models stay out
+models/*
+!models/champion/
+
+# Development-only files
+tests/
+notebooks/
+.github/
+.pre-commit-config.yaml
+Makefile
+MODEL_CARD.md
+*.bundle

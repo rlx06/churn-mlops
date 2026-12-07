@@ -1,7 +1,7 @@
 # Shortcuts for the commands of the project. Run `make help` to list them.
 # Recipe lines MUST start with a TAB character, not spaces.
 
-.PHONY: help install data pipeline mlflow-ui tune register promote export serve batch lint format test
+.PHONY: help install data pipeline mlflow-ui tune register promote export serve batch image run-image audit lint format test
 
 help:  ## list the commands
 	@echo make install  - create .venv with the exact versions of uv.lock, install git hooks
@@ -14,6 +14,9 @@ help:  ## list the commands
 	@echo make export   - export @champion to models/champion for serving
 	@echo make serve    - run the prediction API on http://localhost:8000/docs
 	@echo make batch    - score data/production/week.csv into reports/scores.csv
+	@echo make image    - build the Docker image churn-api, needs models/champion: make export
+	@echo make run-image - run the image on http://localhost:8000/docs
+	@echo make audit    - look for known vulnerabilities in the packages of the image
 	@echo make lint     - check the code style without changing anything
 	@echo make format   - fix the code style
 	@echo make test     - run the test suite
@@ -54,6 +57,18 @@ serve:  ## Run the prediction API (Ctrl+C to stop), docs on http://localhost:800
 
 batch:  ## Score the weekly export: sorted call list + quarantined rows
 	uv run python -m churn.batch --input data/production/week.csv --output reports/scores.csv
+
+# The image serves models/champion/: run `make export` first.
+image:  ## Build the Docker image (multi-stage, non-root, cached)
+	docker build -t churn-api .
+
+run-image:  ## Run the image (Ctrl+C to stop)
+	docker run --rm -p 8000:8000 --name churn-api churn-api
+
+# Audits exactly what is in the image: uv.lock without dev tools and without the train extra.
+audit:  ## Known vulnerabilities (CVEs) in the runtime dependencies
+	uv export --frozen --no-dev --no-emit-project -q -o reports/requirements-runtime.txt
+	uvx pip-audit -r reports/requirements-runtime.txt --require-hashes --disable-pip
 
 lint:  ## what CI will run on Day 3: no file is modified
 	uv run ruff check .

@@ -2,6 +2,7 @@
 
 uv run uvicorn churn.api:app --reload                        (development)
 MODEL_PATH=models/champion/model.joblib uvicorn churn.api:app --port 8000
+docker build -t churn-api . && docker run --rm -p 8000:8000 churn-api   (Lab 3.2)
 
 Endpoints:
     GET  /health   liveness: the process answers (no model call)
