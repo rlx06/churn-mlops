@@ -19,7 +19,7 @@ from churn.features import RATIO_FEATURES, RatioFeatures
 def valid_customers(draw):
     """One customer that respects the data contract (any valid combination)."""
     tenure = draw(st.integers(0, 72))
-    monthly = draw(st.floats(0, 500, allow_nan=False))
+    monthly = draw(st.floats(0, 500, exclude_min=True, allow_nan=False))  # > 0, as the contract
     # New customers (tenure 0) have no total yet; the others paid about tenure x monthly.
     total = None if tenure == 0 else draw(st.floats(0, tenure * monthly * 1.10 + 1))
     return {
@@ -45,8 +45,25 @@ def test_ratio_features_are_always_finite(rows):
     assert np.isfinite(values).all()
 
 
-def test_api_accepts_every_valid_customer():
-    pytest.importorskip("churn.api", reason="churn.api is written in Lab 3.1")
+@pytest.fixture(scope="module")
+def api(model_file):
+    from fastapi.testclient import TestClient
+
+    from churn.api import create_app
+
+    with TestClient(create_app(model_path=model_file)) as client:
+        yield client
+
+
+@settings(max_examples=100, deadline=None)
+@given(customers=st.lists(valid_customers(), min_size=1, max_size=10))
+def test_api_accepts_every_valid_customer(api, customers):
+    # Any customer that the data contract accepts, the API must accept too (and score).
+    response = api.post("/predict", json={"customers": customers})
+    assert response.status_code == 200, response.text
+    probabilities = [p["churn_probability"] for p in response.json()["predictions"]]
+    assert len(probabilities) == len(customers)
+    assert all(0 <= p <= 1 for p in probabilities)
 
 
 def test_psi_of_a_sample_with_itself_is_zero():

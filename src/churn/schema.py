@@ -29,7 +29,8 @@ RAW_SCHEMA = pa.DataFrameSchema(
     {
         "customer_id": pa.Column(str, unique=True),
         "tenure_months": pa.Column(int, pa.Check.in_range(0, 72)),
-        "monthly_charges": pa.Column(float, pa.Check.in_range(0, 500)),
+        # Strictly positive, like the API (src/churn/api.py): a 0 EUR subscription is an error.
+        "monthly_charges": pa.Column(float, pa.Check.in_range(0, 500, include_min=False)),
         "total_charges": pa.Column(float, pa.Check.ge(0), nullable=True),
         # The allowed values are imported from data.py: one definition for everyone.
         "contract": pa.Column(str, pa.Check.isin(CONTRACTS)),

@@ -41,5 +41,6 @@ def model_file(model, tmp_path_factory):
     """The model saved like train.py does, in a temporary folder (used from Lab 3.1)."""
     folder = tmp_path_factory.mktemp("models")
     joblib.dump(model, folder / "model.joblib")
-    (folder / "metadata.json").write_text(json.dumps({"features": FEATURES}))
+    metadata = {"version": "test", "features": FEATURES}  # the API reports this version
+    (folder / "metadata.json").write_text(json.dumps(metadata))
     return folder / "model.joblib"
