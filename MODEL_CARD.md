@@ -6,8 +6,9 @@
   (`avg_monthly_spend`, `calls_per_year`), scaling, one-hot encoding.
 - **Version:** `churn-classifier` v2 in the MLflow registry, alias `@champion`
   (replaces v1, a random forest).
-- **Lineage:** MLflow run `cdfab1863de84544b5f08ce5c97cf6ef`, Git commit `24c174d`,
-  trained 2026-12-05.
+- **Lineage:** MLflow run `cdfab1863de84544b5f08ce5c97cf6ef`, Git commit `6cf0a8c`,
+  trained 2026-12-05. (The git history was rewritten before publishing, so
+  `models/metadata.json` and the MLflow run still show this commit's old id, `24c174d`.)
 - **Why this model:** an Optuna search (20 trials, Lab 2.3) found logistic regression
   better than random forests in cross-validation (0.8243 vs 0.8085). The tuned
   C ≈ 2.19 gained only 0.0001, which is noise, so the default C = 1.0 was kept.
