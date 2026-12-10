@@ -23,7 +23,7 @@ mlflow:
 
 evaluate:
   threshold: 0.4 # probability above which a customer is predicted to churn
-  min_roc_auc: 0.75 # quality gate: the pipeline FAILS below this test ROC AUC
+  min_roc_auc: 0.95 # quality gate: the pipeline FAILS below this test ROC AUC
 
 # Business assumptions, to agree IN WRITING with the retention team (not a pipeline input).
 business:
