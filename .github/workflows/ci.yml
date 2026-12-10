@@ -1,0 +1,107 @@
+# CI/CD of the churn model (Lab 3.3). On every push and pull request, GitHub starts fresh
+# Linux machines ("runners") and runs three jobs, each one only if the previous one passed:
+#
+#   quality  lint + tests                       (is the CODE ok?)
+#   train    rebuild data, dvc repro, gate      (is the MODEL ok?)      needs quality
+#   image    build + publish the Docker image   (ship it)               needs train, main only
+#
+# No secret to create: the built-in GITHUB_TOKEN is enough to publish to ghcr.io.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:          # every pull request, whatever its target branch
+  workflow_dispatch:     # a "Run workflow" button in the Actions tab
+
+# Least privilege: the token can only READ the repository, unless a job asks for more.
+permissions:
+  contents: read
+
+# A new push on the same branch cancels the run that is still going (no wasted minutes).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true          # uv's download cache is kept between runs
+      - name: Install the exact environment of uv.lock
+        run: uv sync --frozen --extra train
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Tests
+        run: uv run pytest
+
+  train:
+    needs: quality                    # no training if the code is broken
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra train
+      - name: Get the data
+        # Our DVC remote is a folder on Jo's laptop, unreachable from GitHub: the generator
+        # rebuilds the same file (seed 42, LF line endings -> the same MD5 as customers.csv.dvc).
+        # With a shared remote (S3, GCS...) this step would be: uv run dvc pull
+        run: uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv
+      - name: Pipeline and quality gate
+        run: uv run dvc repro         # exits 1 if roc_auc < min_roc_auc: the job goes red
+      - name: Metrics in the run summary
+        run: |
+          echo "## Model metrics" >> "$GITHUB_STEP_SUMMARY"
+          uv run dvc metrics show --md >> "$GITHUB_STEP_SUMMARY"
+      - name: Change vs main (pull requests only)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin main
+          echo "## Change vs main" >> "$GITHUB_STEP_SUMMARY"
+          uv run dvc metrics diff origin/main --md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Keep the gated model for the next job
+        uses: actions/upload-artifact@v4
+        with:
+          name: model
+          path: |
+            models/model.joblib
+            models/metadata.json
+            reports/metrics.json
+
+  image:
+    needs: train                      # only a model that passed the gate is shipped
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write                 # publish to GitHub Packages (ghcr.io)
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: model                 # restores models/ and reports/ from the train job
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image name in lowercase (registries refuse capitals)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: MODEL_DIR=models    # the model trained and gated above
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha            # Docker layer cache stored by GitHub Actions
+          cache-to: type=gha,mode=max

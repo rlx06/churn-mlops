@@ -28,9 +28,13 @@ data/
 reports/
 logs/
 
-# Only the exported champion is served (models/champion/); the other models stay out
-models/*
-!models/champion/
+# Models: only model.joblib + metadata.json (of models/ or models/champion/, see MODEL_DIR
+# in the Dockerfile) may enter the build; other files there (e.g. DVC's .gitignore) stay out
+models/**
+!models/model.joblib
+!models/metadata.json
+!models/champion/model.joblib
+!models/champion/metadata.json
 
 # Development-only files
 tests/

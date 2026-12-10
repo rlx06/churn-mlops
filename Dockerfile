@@ -52,7 +52,10 @@ WORKDIR /app
 # No --chown: the files belong to root and are read-only for "app", so even a hacked API
 # cannot modify its own code or model.
 COPY --from=builder /app/.venv /app/.venv
-COPY models/champion ./models/champion
+# Which model goes in the image: models/champion locally (make export), models in CI (the
+# model the train job just trained and gated): docker build --build-arg MODEL_DIR=models .
+ARG MODEL_DIR=models/champion
+COPY ${MODEL_DIR}/model.joblib ${MODEL_DIR}/metadata.json ./models/serving/
 COPY src ./src
 
 # PATH: "python" and "uvicorn" are the ones of the venv.
@@ -61,7 +64,7 @@ COPY src ./src
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONPATH=/app/src \
     PYTHONUNBUFFERED=1 \
-    MODEL_PATH=/app/models/champion/model.joblib
+    MODEL_PATH=/app/models/serving/model.joblib
 
 USER app
 EXPOSE 8000
