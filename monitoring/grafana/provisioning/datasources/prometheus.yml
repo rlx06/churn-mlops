@@ -1,0 +1,9 @@
+# Grafana reads this at start-up: no clicking in the UI to add the data source.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus # the dashboard JSON refers to this uid
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true

@@ -1,0 +1,34 @@
+# Alert on SYMPTOMS that matter to users and to the business, not on every internal detail.
+# `for:` = the condition must stay true that long before the alert fires (pending -> firing).
+groups:
+  - name: churn-api
+    rules:
+      - alert: ApiDown
+        expr: up{job="churn-api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "The churn API does not answer Prometheus"
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(churn_api_request_latency_seconds_bucket{endpoint="/predict"}[1m]))
+          ) > 0.5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 latency of /predict above 500 ms"
+
+      - alert: ChurnRateShift
+        # share of customers predicted to churn over 5 min; about 20 % on a normal week
+        expr: |
+          sum(rate(churn_predictions_total{label="churn"}[5m]))
+            / sum(rate(churn_predictions_total[5m])) > 0.35
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Predicted churn share above 35 % (normal: about 20 %): drift or a real event?"
