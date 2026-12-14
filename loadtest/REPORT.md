@@ -55,3 +55,39 @@ gave 34.5 req/s (p95 1200 ms).
 - More throughput means **more containers** (Kubernetes replicas and an HPA, Steps 3 to 5),
   or more uvicorn workers per container. A faster CPU alone is not enough.
 - Always load-test the **production image with production limits**, not `make serve` with `--reload`.
+
+# Kubernetes results (Lab 3.4, Steps 2 to 5)
+
+Local cluster: kind 0.33 (Kubernetes 1.37), one node, `kubectl apply -k k8s/`.
+The load comes from `loadtest/incluster.py` in a pod (`k8s/loadtest-pod.yaml`): 12 threads,
+batches of 20 customers, 240 s, through the Service `http://churn-api`.
+
+| Test | Requests ok | Failed | Notes |
+| --- | ---: | ---: | --- |
+| 2 pods, no update (60 s) | 3 365 | 0 | 56 req/s |
+| Rolling update champion to v3 | 12 990 | 35 | first version of the Deployment |
+| Rollback (`kubectl rollout undo`) | 13 293 | 45 | 44 x "Connection refused", 1 x reset |
+| Update to v3 **and** back, with `preStop: sleep 10` | 13 346 | **0** | fix kept in `k8s/deployment.yaml` |
+| Autoscaling, HPA 2 to 6 pods | 16 825 | 0 | 70 req/s, 2 to 4 to 6 pods in about 70 s |
+
+**Why the failures, and the fix.** When a pod is removed, Kubernetes sends it SIGTERM and removes
+it from the Service at the same time. uvicorn closes its port at once, but for a second or two
+the Service still sends it requests: "Connection refused". A `preStop` hook that waits 10 s keeps
+the old pod answering until the Service has forgotten it. `maxUnavailable: 0` and the readiness
+probe alone were not enough here.
+
+**Autoscaling.** With load, CPU went well above 70 % of the 250m request, so the HPA went to 4 pods,
+then 6 pods (the maximum) 15 s later. With 6 pods, CPU was still 152 % of the request: the
+ceiling was reached, and the 4 CPUs of the Docker VM limit what more pods could add
+(56 to 70 req/s, not x3). Next steps would be more nodes, or an alert when the HPA stays at its maximum.
+
+**Scale-down.** The load ended at 16:41:16 and the HPA went back to 2 pods at 16:52:26
+("All metrics below target"): about 11 minutes, not the 5 minutes of the default scale-down
+stabilisation window. Until then the HPA kept the condition "desired count above the maximum" even
+with CPU at 1 %. We did not find the exact cause; a shorter, explicit
+`behavior.scaleDown.stabilizationWindowSeconds` would be the next thing to try.
+
+**Rollback history.** After `kubectl rollout undo`, the history shows revisions 2 and 3: the undo
+creates a new revision from revision 1's template, so revision 1 disappears.
+Careful: `rollout undo` also brings back the *old template*. After changing the Deployment file,
+go back with `kubectl set image` (or re-apply the file), not with `undo`.
