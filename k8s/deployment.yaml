@@ -44,6 +44,13 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 10
             failureThreshold: 3
+          # On removal, Kubernetes stops the pod AND removes it from the Service at the same
+          # time. Without this wait, uvicorn closes its port while the Service still sends it
+          # requests: we measured 44 "Connection refused" out of 13 000 during a rollback.
+          # Waiting 10 s before SIGTERM lets the Service forget the pod first (30 s grace period).
+          lifecycle:
+            preStop:
+              exec: {command: [sleep, "10"]}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

@@ -1,0 +1,19 @@
+# A load generator INSIDE the cluster (Lab 3.4, Steps 4 and 5). Not in kustomization.yaml:
+#   kubectl create configmap load --from-file=loadtest/incluster.py
+#   kubectl apply -f k8s/loadtest-pod.yaml      ...   kubectl logs loadtest
+apiVersion: v1
+kind: Pod
+metadata:
+  name: loadtest
+spec:
+  restartPolicy: Never # run once, then keep the logs
+  containers:
+    - name: load
+      image: churn-api:local # reuses the API image: it already has Python
+      imagePullPolicy: IfNotPresent
+      command: [python, /scripts/incluster.py, "240", "12"] # 240 s, 12 threads
+      volumeMounts:
+        - {name: scripts, mountPath: /scripts}
+  volumes:
+    - name: scripts
+      configMap: {name: load}
