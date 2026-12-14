@@ -1,0 +1,61 @@
+# The API on Kubernetes (Lab 3.4). Deploy with: kubectl apply -k k8s/
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: churn-api
+  labels: {app: churn-api}
+spec:
+  replicas: 2 # starting point only: the HPA (hpa.yaml) changes it
+  revisionHistoryLimit: 5 # how many old versions `kubectl rollout undo` can go back to
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1 # one extra pod during an update...
+      maxUnavailable: 0 # ...and never fewer Ready pods than wanted: no failed requests
+  selector:
+    matchLabels: {app: churn-api}
+  template:
+    metadata:
+      labels: {app: churn-api}
+      annotations: # for Prometheus (Day 4)
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: api
+          # an explicit tag, never `latest`: with `latest` Kubernetes tries to pull from a registry
+          image: churn-api:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          resources:
+            requests: {cpu: 250m, memory: 384Mi} # what the scheduler reserves; the HPA % is of this
+            limits: {cpu: "1", memory: 768Mi} # the same limits as the load test (loadtest/REPORT.md)
+          readinessProbe: # receive traffic only once the model answers
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe: # restart a pod that stops answering
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3
+          # On removal, Kubernetes stops the pod AND removes it from the Service at the same
+          # time. Without this wait, uvicorn closes its port while the Service still sends it
+          # requests: we measured 44 "Connection refused" out of 13 000 during a rollback.
+          # Waiting 10 s before SIGTERM lets the Service forget the pod first (30 s grace period).
+          lifecycle:
+            preStop:
+              exec: {command: [sleep, "10"]}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp} # the only writable place
+      volumes:
+        - {name: tmp, emptyDir: {}}

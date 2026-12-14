@@ -1,0 +1,20 @@
+# Autoscaling: every 15 s, desired = ceil(replicas * current CPU / 70 %), between 2 and 6 pods.
+# Needs metrics-server (kind has none: see Lab 3.4 Step 5).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: churn-api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: churn-api
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70 # % of the CPU *request* (250m), not of the limit

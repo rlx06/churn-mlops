@@ -1,7 +1,7 @@
 # Shortcuts for the commands of the project. Run `make help` to list them.
 # Recipe lines MUST start with a TAB character, not spaces.
 
-.PHONY: help install data pipeline mlflow-ui tune register promote export serve batch image run-image audit lint format test
+.PHONY: help install data pipeline mlflow-ui tune register promote export serve batch image run-image loadtest audit lint format test
 
 help:  ## list the commands
 	@echo make install  - create .venv with the exact versions of uv.lock, install git hooks
@@ -16,6 +16,7 @@ help:  ## list the commands
 	@echo make batch    - score data/production/week.csv into reports/scores.csv
 	@echo make image    - build the Docker image churn-api, needs models/champion: make export
 	@echo make run-image - run the image on http://localhost:8000/docs
+	@echo make loadtest - load test the API on port 8000, e.g. make loadtest USERS=50
 	@echo make audit    - look for known vulnerabilities in the packages of the image
 	@echo make lint     - check the code style without changing anything
 	@echo make format   - fix the code style
@@ -64,6 +65,11 @@ image:  ## Build the Docker image (multi-stage, non-root, cached)
 
 run-image:  ## Run the image (Ctrl+C to stop)
 	docker run --rm -p 8000:8000 --name churn-api churn-api
+
+# Load test of the API already running on port 8000 (make run-image in another terminal).
+USERS ?= 30
+loadtest:  ## Locust, headless: USERS users for 1 minute, summary only
+	uvx locust -f loadtest/locustfile.py --host http://127.0.0.1:8000 --headless -u $(USERS) -r 10 -t 1m --only-summary
 
 # Audits exactly what is in the image: uv.lock without dev tools and without the train extra.
 audit:  ## Known vulnerabilities (CVEs) in the runtime dependencies
