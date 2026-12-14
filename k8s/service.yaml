@@ -1,0 +1,10 @@
+# A stable name inside the cluster: http://churn-api spreads requests over the Ready pods.
+apiVersion: v1
+kind: Service
+metadata:
+  name: churn-api
+spec:
+  selector: {app: churn-api}
+  ports:
+    - port: 80
+      targetPort: 8000
