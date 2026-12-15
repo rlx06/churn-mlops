@@ -32,3 +32,19 @@ groups:
           severity: warning
         annotations:
           summary: "Predicted churn share above 35 % (normal: about 20 %): drift or a real event?"
+
+  # Recording rules (Lab 4.1, Step 6): Prometheus computes these every 5 s and stores the
+  # result as a new metric. Dashboards and alerts read one cheap series instead of
+  # recomputing the query. Name convention: level:metric:operations.
+  - name: churn-recording
+    rules:
+      - record: churn:predicted_churn_share:rate5m
+        expr: |
+          sum(rate(churn_predictions_total{label="churn"}[5m]))
+            / sum(rate(churn_predictions_total[5m]))
+
+      - record: churn:predict_latency_p95:rate5m
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(churn_api_request_latency_seconds_bucket{endpoint="/predict"}[5m]))
+          )

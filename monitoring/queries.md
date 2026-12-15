@@ -16,3 +16,20 @@ Notes:
 - `histogram_quantile` needs `sum by (le)`: it rebuilds one histogram from the buckets of every series.
 - `increase()` extrapolates to the edges of the window, so 4 errors can show as 4.5. It is an estimate, not an exact count.
 - Prometheus scrapes every 5 s: a burst shorter than that can be missed by `rate()` over a short window.
+
+## Recording rules (Step 6)
+
+`monitoring/alerts.yml` also stores queries 2 and 3 as new metrics, computed every 5 s:
+
+| Recorded metric | Same as | Checked value |
+| --- | --- | --- |
+| `churn:predicted_churn_share:rate5m` | query 3 | 0.187 (query 3 gave 0.189 a few seconds later) |
+| `churn:predict_latency_p95:rate5m` | query 2 | 0.041 s |
+
+## Alerts observed (Step 5)
+
+- **ChurnRateShift**: with drifted traffic (`--drift 1.0`, 24 x 300 customers every 10 s), the churn
+  share rose from 0.205 to 0.35 in about 3 min: *pending* at 2 min 58 s, *firing* 1 min later
+  (share 0.405). The model predicted about 45 % churners while the true churn rate of those
+  customers was about 32 %: the alert is a symptom, not a proof that customers really leave more.
+- **ApiDown**: `docker compose stop api` -> *pending* after 5 s, *firing* after 33 s (`for: 30s`).
