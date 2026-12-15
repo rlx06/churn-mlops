@@ -1,0 +1,41 @@
+# The API and its monitoring, together: `make up` (or docker compose up --build -d).
+#   API        http://localhost:8000/docs
+#   Prometheus http://localhost:9090  (targets, alerts, queries)
+#   Grafana    http://localhost:3000  (Dashboards > MLOps course > Churn API - service and model)
+services:
+  api:
+    build:
+      context: .
+      args:
+        MODEL_DIR: models/champion # run `make export` first
+    image: churn-api:local
+    ports:
+      - "8000:8000"
+    environment:
+      PREDICTION_LOG: /app/logs/predictions.jsonl # every prediction, for the drift report (Lab 4.2)
+    volumes:
+      - ./logs:/app/logs
+
+  prometheus:
+    image: prom/prometheus:v3.5.0 # pinned versions: the same stack on every machine
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    depends_on:
+      - api
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    ports:
+      - "3000:3000"
+    environment:
+      # no login: for the course only, NEVER on a server reachable by others
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus

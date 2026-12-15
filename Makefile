@@ -1,7 +1,7 @@
 # Shortcuts for the commands of the project. Run `make help` to list them.
 # Recipe lines MUST start with a TAB character, not spaces.
 
-.PHONY: help install data pipeline mlflow-ui tune register promote export serve batch image run-image loadtest audit lint format test
+.PHONY: help install data pipeline mlflow-ui tune register promote export serve batch image run-image loadtest up down audit lint format test
 
 help:  ## list the commands
 	@echo make install  - create .venv with the exact versions of uv.lock, install git hooks
@@ -16,6 +16,8 @@ help:  ## list the commands
 	@echo make batch    - score data/production/week.csv into reports/scores.csv
 	@echo make image    - build the Docker image churn-api, needs models/champion: make export
 	@echo make run-image - run the image on http://localhost:8000/docs
+	@echo make up       - start the API, Prometheus and Grafana with docker compose
+	@echo make down     - stop them
 	@echo make loadtest - load test the API on port 8000, e.g. make loadtest USERS=50
 	@echo make audit    - look for known vulnerabilities in the packages of the image
 	@echo make lint     - check the code style without changing anything
@@ -70,6 +72,15 @@ run-image:  ## Run the image (Ctrl+C to stop)
 USERS ?= 30
 loadtest:  ## Locust, headless: USERS users for 1 minute, summary only
 	uvx locust -f loadtest/locustfile.py --host http://127.0.0.1:8000 --headless -u $(USERS) -r 10 -t 1m --only-summary
+
+# The API with its monitoring: Prometheus on :9090, Grafana on :3000 (Lab 4.1).
+# The logs folder must exist before Docker mounts it; python creates it on every OS.
+up:  ## Start the API, Prometheus and Grafana in the background
+	uv run python -c "import pathlib; pathlib.Path('logs').mkdir(exist_ok=True)"
+	docker compose up --build -d
+
+down:  ## Stop the stack (add -v to docker compose down to also delete its data)
+	docker compose down
 
 # Audits exactly what is in the image: uv.lock without dev tools and without the train extra.
 audit:  ## Known vulnerabilities (CVEs) in the runtime dependencies
