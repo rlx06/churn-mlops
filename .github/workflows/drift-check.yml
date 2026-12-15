@@ -1,0 +1,52 @@
+# Weekly drift check (Lab 4.3, design exercise): run the drift report on last week's
+# labeled data and open an issue when it recommends retraining.
+#
+# NOT runnable as is: the model (MLflow registry) and last week's data live on Jo's laptop,
+# unreachable from GitHub. In a real setup they come from a shared registry and a data
+# platform, with credentials in repository secrets (never in this file).
+# The schedule is commented out so it does not fail every Monday; it can still be
+# started by hand from the Actions tab (workflow_dispatch).
+name: drift-check
+
+on:
+  # schedule:
+  #   - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write # to open the "retraining needed" issue
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra train
+      - name: Get the reference data, the champion and last week
+        # Real setup: uv run dvc pull data/processed/train.csv (shared DVC remote), the
+        # champion from the registry (MLFLOW_TRACKING_URI + token in secrets), and
+        # data/production/last-week.csv from the data platform.
+        run: |
+          echo "::error::no shared DVC remote, registry or data platform configured yet"
+          exit 1
+      - name: Drift report
+        id: drift
+        run: >-
+          uv run python -m churn.monitoring
+          --current data/production/last-week.csv
+          --model models/champion/model.joblib
+          --multivariate --fail-on-drift
+      - name: Open an issue when retraining is recommended
+        # only when the REPORT failed (drift found), not when a set-up step failed
+        if: failure() && steps.drift.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh issue create --repo "$GITHUB_REPOSITORY"
+          --title "Drift detected: retraining needed"
+          --body "The weekly drift check recommends retraining.
+          Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
