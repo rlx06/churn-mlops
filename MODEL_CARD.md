@@ -1,17 +1,20 @@
-# Model card: churn-classifier v2
+# Model card: churn-classifier v3
 
 ## Model details
 
 - **Type:** logistic regression (C = 1.0) in a scikit-learn pipeline: ratio features
-  (`avg_monthly_spend`, `calls_per_year`), scaling, one-hot encoding.
-- **Version:** `churn-classifier` v2 in the MLflow registry, alias `@champion`
-  (replaces v1, a random forest).
-- **Lineage:** MLflow run `cdfab1863de84544b5f08ce5c97cf6ef`, Git commit `6cf0a8c`,
-  trained 2026-12-05. (The git history was rewritten before publishing, so
-  `models/metadata.json` and the MLflow run still show this commit's old id, `24c174d`.)
-- **Why this model:** an Optuna search (20 trials, Lab 2.3) found logistic regression
-  better than random forests in cross-validation (0.8243 vs 0.8085). The tuned
-  C ≈ 2.19 gained only 0.0001, which is noise, so the default C = 1.0 was kept.
+  (`avg_monthly_spend`, `calls_per_year`), scaling, one-hot encoding. Same pipeline and
+  parameters as v2: only the training data changed.
+- **Version:** `churn-classifier` v3 in the MLflow registry, alias `@champion`
+  (replaces v2, kept in the registry for rollback).
+- **Lineage:** MLflow run `c68fd08bca7e4582af52472827ff0ad1`, trained 2026-12-15 on
+  Git commit `1d6eb98` (tag `data-v2`).
+- **Why a new version:** after the price increase, the drift report of the week of
+  600 customers flagged `monthly_charges` (PSI 0.372) and `support_calls` (PSI 0.433),
+  and v2's ROC AUC on that labeled week fell from 0.857 to 0.796 (Lab 4.2).
+- **Promotion:** compared with v2 on the same 600 labeled customers of the week after
+  the increase: ROC AUC 0.894 vs 0.796. Paired bootstrap: difference +0.098, 95 %
+  interval [+0.062, +0.137], P(v3 better) = 1.0 (Lab 4.3).
 
 ## Intended use
 
@@ -26,52 +29,48 @@ customers in their first month (no billing history yet).
 
 ## Training data
 
-CRM export of 5,000 customers (DVC tag `data-v1`, md5 `b71192fb…`). Duplicates are
-removed and the rows are checked against the data contract (`src/churn/schema.py`).
-80% (4,000 customers) is used for training. The churn rate is 27%.
+CRM export of 5,000 customers **after the price increase** (DVC tag `data-v2`, md5
+`91c668fe…`), generated with seed 2026 and drift 1.0. Duplicates are removed (25) and the
+rows are checked against the data contract (`src/churn/schema.py`). 80% (4,000
+customers) is used for training. The churn rate is 31%.
 
 ## Evaluation data
 
-The other 20% (1,000 customers), stratified on churn. These customers were never used
-for training or model selection (selection used cross-validation on the training set).
+- The other 20% of `data-v2` (1,000 customers), stratified on churn, never used for
+  training.
+- The labeled week after the increase (`data/production/labeled_8.csv`, 600 customers),
+  used for the promotion decision.
+- The labeled normal week before the increase (`labeled_7.csv`, 600 customers), to see
+  what happens if the old market comes back.
 
 ## Metrics
 
-| Metric (test set, threshold 0.5) | v2 (this model) | v1 (random forest) |
+| ROC AUC | v3 (this model) | v2 (previous) |
 |---|---|---|
-| ROC AUC | **0.857** | 0.843 |
-| Precision / recall | 0.70 / 0.52 | 0.69 / 0.45 |
-| Brier score | 0.132 | 0.139 |
-| Expected calibration error | 0.024 | 0.041 |
-| Profit with 60 calls per 1,000 customers | 4,210 € | 4,380 € |
+| Test set of its own training data | **0.871** (`data-v2`) | 0.857 (`data-v1`) |
+| Week after the increase (600 customers) | **0.894** | 0.796 |
+| Normal week before the increase (600 customers) | 0.728 | **0.846** |
 
-**Statistical check:** the ROC AUC gain is +0.0143, with a paired bootstrap 95% interval
-of [+0.0057, +0.0231], so the gain is real. On the metric the business uses, the
-share of churners among the 60 calls, the difference (−0.033, interval
-[−0.10, +0.05]) is **not** significant. The two models are equivalent for the call
-list.
+At the serving threshold 0.4, v3 on the test set: precision 0.68, recall 0.74, F1 0.71.
 
-**Slices (ROC AUC):**
-
-| Slice | Customers | ROC AUC |
-|---|---|---|
-| Seniors / others | 169 / 831 | 0.844 / 0.859 |
-| Fiber / DSL / no internet | 449 / 356 / 195 | 0.822 / 0.846 / 0.847 |
-| Month-to-month / one-year / two-year | 528 / 262 / 210 | 0.822 / 0.810 / 0.888 |
+After deployment, the drift report of the week after the increase is clean: no feature
+above PSI 0.2, ROC AUC 0.894 (offline 0.871), "no action needed".
 
 ## Limitations
 
-- Trained on one synthetic export (one point in time). The model will degrade if prices,
-  offers or the support process change, so drift monitoring is planned for Day 4.
-- Weaker on fiber customers and on one-year contracts (about 0.81 to 0.82 ROC AUC).
-- Most of its mistakes are churners on one- or two-year contracts rated as safe. The
-  contract end date would probably help.
+- **Specialised in the new market.** v3 is much weaker on customers like those before the
+  increase (0.728 vs 0.846 for v2). If the increase is cancelled, roll back to v2
+  (`uv run python -m churn.registry alias champion 2`, then export and rebuild the API:
+  about 1.5 minutes, rehearsed in Lab 4.3).
+- Trained on one synthetic export (one point in time): monitoring (Labs 4.1 and 4.2)
+  must keep running.
+- The slice and calibration analysis of v2 (Lab 2.4) has not been redone for v3.
 
 ## Ethical considerations
 
 - The model uses `is_senior`. The gap between seniors and other customers is checked
-  by tests (`tests/test_model.py`, slice and equal-opportunity tests). The current gap
-  is 0.015 ROC AUC.
+  by tests (`tests/test_model.py`, slice and equal-opportunity tests); for v3 the slice
+  analysis is still to be redone.
 - A high score must lead to a retention call, never to a less favourable offer.
 - GDPR: customer ids are pseudonymised, and reports containing ids are kept out of git.
 
@@ -79,4 +78,5 @@ list.
 
 - ML team: owns the training pipeline, the registry and this card.
 - Business owner: head of retention. They validate the business parameters in
-  `params.yaml`.
+  `params.yaml`, and decide whether the price increase is permanent (which decides
+  between v3 and v2).
