@@ -22,6 +22,7 @@ mlartifacts/
 
 # Rebuilt from the registry with `make export`
 models/champion/
+models/legacy/
 # Simulated production traffic and labels (Lab 2.4 Step 7, Day 4): never committed
 data/production/
 
