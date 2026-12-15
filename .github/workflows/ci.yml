@@ -51,9 +51,16 @@ jobs:
       - run: uv sync --frozen --extra train
       - name: Get the data
         # Our DVC remote is a folder on Jo's laptop, unreachable from GitHub: the generator
-        # rebuilds the same file (seed 42, LF line endings -> the same MD5 as customers.csv.dvc).
-        # With a shared remote (S3, GCS...) this step would be: uv run dvc pull
-        run: uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv
+        # rebuilds the same file (LF line endings -> the same MD5 as customers.csv.dvc).
+        # data-v2 (Lab 4.3): the CRM export after the price increase, seed 2026, drift 1.0.
+        # The MD5 check fails the job if the rebuilt file is not the one DVC tracks, so CI
+        # can never silently train on other data. With a shared remote (S3, GCS...) this
+        # step would simply be: uv run dvc pull
+        run: |
+          uv run python -m churn.data --n 5000 --seed 2026 --drift 1.0 --out data/raw/customers.csv
+          md5=$(md5sum data/raw/customers.csv | cut -d' ' -f1)
+          grep -q "md5: $md5" data/raw/customers.csv.dvc \
+            || { echo "::error::data/raw/customers.csv ($md5) does not match customers.csv.dvc"; exit 1; }
       - name: Pipeline and quality gate
         run: uv run dvc repro         # exits 1 if roc_auc < min_roc_auc: the job goes red
       - name: Metrics in the run summary
